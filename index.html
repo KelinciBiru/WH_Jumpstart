@@ -1529,6 +1529,27 @@ function resolve(it) {
   return matchName(it.name, key);
 }
 
+/* Sinkron otomatis Source SKU: produk baru di sheet "Source SKU" muncul sendiri (tanpa klik Muat ulang).
+   Cek ringan tiap 60 dtk + saat tab aktif lagi: server balas {unchanged:true} bila isi sheet belum berubah. */
+let SKU_VER = '', SKU_SYNCING = false;
+async function syncSku() {
+  if (SKU_SYNCING || document.hidden || !gasReady() || !SKU_VER) return;
+  SKU_SYNCING = true;
+  try {
+    const r = await (await fetch(`${GAS_URL()}?action=getSKU&v=${encodeURIComponent(SKU_VER)}`)).json();
+    if (!r.ok || r.unchanged || !r.items) return;
+    const before = state.sku.length;
+    SKU_VER = r.version || ''; setSku(r.items); localStorage.setItem(LS.sku, JSON.stringify(r.items));
+    setStatus(true, `Terhubung · ${r.items.length} produk SKU`);
+    const d = r.items.length - before;
+    toast(d > 0 ? `Source SKU diperbarui: +${d} produk baru` : 'Source SKU diperbarui', 3000);
+    render();
+  } catch (e) { /* diam: coba lagi pada siklus berikutnya */ }
+  finally { SKU_SYNCING = false; }
+}
+setInterval(syncSku, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSku(); });
+
 async function loadSku(force = false) {
   const cached = localStorage.getItem(LS.sku);
   if (!gasReady()) {
@@ -1540,7 +1561,7 @@ async function loadSku(force = false) {
     setStatus(null, 'Memuat SKU…');
     const r = await (await fetch(`${GAS_URL()}?action=getSKU${force ? '&refresh=1' : ''}`)).json();
     if (!r.ok) throw new Error(r.error);
-    setSku(r.items); localStorage.setItem(LS.sku, JSON.stringify(r.items));
+    setSku(r.items); localStorage.setItem(LS.sku, JSON.stringify(r.items)); SKU_VER = r.version || '';
     setStatus(true, `Terhubung · ${r.items.length} produk SKU`);
     if (force) toast('Data SKU dimuat ulang'); render();
   } catch (e) {
