@@ -468,6 +468,7 @@ body:not(.dp-mode) #deployPanel { display: none !important; }
 .dp-st input::-webkit-outer-spin-button, .dp-st input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .dp-st button:disabled, .dp-st input:disabled { opacity: .4; cursor: not-allowed; background: #F0F0ED; }
 .dp-tag { font-size: .7rem; font-weight: 800; padding: .2rem .5rem; border-radius: 99px; white-space: nowrap; background: #F0F0ED; color: #5F5E57; } .dp-tag.ok { background: #E4F4EA; color: #1B7F4B; } .dp-tag.bad { background: #FBE7E5; color: #B3261E; }
+.dp-idin { width: 120px; border: 1px solid #B3261E !important; border-radius: .4rem; padding: .25rem .5rem !important; min-height: 0 !important; font-size: 16px; background: #FBE7E5; }
 .dp-empty { padding: 2rem 1rem; text-align: center; color: #5F5E57; }
 #dpTrxIn { font-size: 16px; }
 @media print {
@@ -5219,7 +5220,7 @@ function pbTjInit() {
    Mode Baru  : Qty bisa diatur (− / +), Qty Validate terkunci.
    Mode Tarik : Qty terkunci, hanya Qty Validate yang bisa diatur.
    ===================================================================== */
-const DP = { mode: 'new', trx: '', type: '', date: '', rows: [], saved: false, sid: '', list: [], listed: false };
+const DP = { typeEdit: false, mode: 'new', trx: '', type: '', date: '', rows: [], saved: false, sid: '', list: [], listed: false };
 const dpMem = () => ({ m: DP.mode, t: DP.trx });
 function dpCsv(t, d) {
   d = d || ','; const r = []; let row = [], f = '', q = false; t = t.replace(/^\uFEFF/, '');
@@ -5253,7 +5254,7 @@ async function dpLoadList() {
   } catch (e) { toast('Gagal memuat daftar Kode TRX: ' + e.message + ckDeployHint(e), ckDeployHint(e) ? 9000 : 4500); }
 }
 function dpMode(m) {
-  DP.mode = m; DP.trx = ''; DP.type = ''; DP.rows = []; DP.saved = false; DP.sid = ''; DP.date = todayStr();
+  DP.mode = m; DP.typeEdit = false; DP.trx = ''; DP.type = ''; DP.rows = []; DP.saved = false; DP.sid = ''; DP.date = todayStr();
   $('dpTabNew').classList.toggle('on', m === 'new'); $('dpTabPull').classList.toggle('on', m === 'pull');
   $('dpNewBox').classList.toggle('hidden', m !== 'new'); $('dpPullBox').classList.toggle('hidden', m !== 'pull');
   $('dpFname').textContent = ''; $('dpFile').value = '';
@@ -5262,32 +5263,51 @@ function dpMode(m) {
 function dpTypeFromFile(name) {   // "KF_-_Standard_SKU_Oct26_-_Luar_Kota_-_Drink_Mix_-_Versi_1__2_.csv" -> "KF - Standard SKU Oct26 - Luar Kota - Drink Mix - Versi 1"
   return String(name || '').replace(/\.[a-z0-9]+$/i, '').replace(/__\d+_$/, '').replace(/\s*\(\d+\)$/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 }
-function dpLoad(text, name) {
+function dpUnwrap(t, d) {   // Excel kadang membungkus SELURUH baris dalam satu tanda kutip -> satu sel berisi "a,b,""c"""; bongkar dan baca ulang
+  const fix = r => (r.length === 1 && String(r[0]).indexOf(d) >= 0) ? (dpCsv(String(r[0]), d)[0] || r) : r;
+  if (!t.length) return t;
+  const head = fix(t[0]);
+  return head.length > 1 ? [head].concat(t.slice(1).map(fix)) : t;
+}
+async function dpLoad(text, name) {
   text = String(text || '').replace(/^\uFEFF/, '');
   const first = text.split(/\r?\n/)[0] || '';
   const semi = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length;   // Excel Indonesia menyimpan CSV dengan pemisah ;
-  const t = dpCsv(text, semi ? ';' : ',');
+  const d = semi ? ';' : ',';
+  const t = dpUnwrap(dpCsv(text, d), d);
   if (t.length < 2) return toast('File tidak berisi baris data (hanya header / kosong)', 5000);
   const h = t[0].map(x => x.trim().toLowerCase().replace(/[\s_]+/g, '_')), ix = (...k) => { for (const a of k) { const i = h.indexOf(a); if (i >= 0) return i; } return -1; };
   const iId = ix('product_id'), iNm = ix('product_name'), iSl = ix('slot_setting_name'), iMin = ix('minimum_stock_in');
-  if (iId < 0 || iNm < 0) return toast('Format file tidak dikenali — butuh kolom Product ID & Product Name (vmsetting atau Slot Setting Menu). Kolom terbaca: ' + t[0].slice(0, 4).join(', '), 7000);
-  const m = new Map(), types = new Set(); let type = '';
+  if (iNm < 0) return toast('Format file tidak dikenali — butuh kolom product_name (dan product_id bila ada). Kolom terbaca: ' + t[0].slice(0, 4).join(', '), 7000);
+  if (iId < 0 && !state.sku.length) { try { await loadSku(); } catch (e) { /* ditangani di bawah */ } }
+  if (iId < 0 && !state.sku.length) return toast('File tanpa Product ID butuh daftar SKU dari spreadsheet, tetapi belum termuat. Periksa URL GAS lalu coba lagi.', 7000);
+  const m = new Map(), types = new Set(); let type = '', guess = 0;
   t.slice(1).forEach(r => {
-    const id = (r[iId] || '').trim(); if (!id) return;
+    const nm = (r[iNm] || '').trim(); let id = iId >= 0 ? (r[iId] || '').trim() : '', chk = '';
+    if (!nm && !id) return;
+    if (iId < 0) {   // hanya nama produk -> cari Product ID dari Source SKU (nama persis, lalu mirip)
+      const k = norm(nm), hit = k ? matchName(nm, k) : null;
+      if (hit && hit.id) { id = String(hit.id); if (hit.type === 'review') { chk = 'cek'; guess++; } }
+    }
     const sl = iSl >= 0 ? (r[iSl] || '').trim() : ''; if (sl) { types.add(sl); if (!type) type = sl; }
     const q = iMin >= 0 ? Math.max(1, parseInt(r[iMin], 10) || 1) : 1;   // tanpa minimum_stock_in: 1 per slot
-    if (m.has(id)) m.get(id).qty += q; else m.set(id, { id, name: (r[iNm] || '').trim(), qty: q, val: 0 });
+    const key = id || ('n:' + norm(nm));
+    if (m.has(key)) m.get(key).qty += q; else m.set(key, { id, name: nm, qty: q, val: 0, chk });
   });
   if (!m.size) return toast('Tidak ada produk pada file');
+  const noId = [...m.values()].filter(r => !r.id).length;
   const fromFile = !type; if (fromFile) type = dpTypeFromFile(name);
-  if (!type) return toast('Type VMSetting tidak terbaca (tidak ada kolom slot_setting_name dan nama file kosong)', 5000);
-  DP.mode = 'new'; DP.type = type; DP.rows = [...m.values()]; DP.saved = false; DP.sid = dpSid(); DP.date = todayStr(); DP.trx = dpNextTrx();
+  DP.mode = 'new'; DP.type = type; DP.typeEdit = fromFile; DP.rows = [...m.values()]; DP.saved = false; DP.sid = dpSid(); DP.date = todayStr(); DP.trx = dpNextTrx();
   $('dpFname').textContent = name || ''; dpRender();
-  toast(types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik` + (fromFile ? ' · Type VMSetting diambil dari nama file' : ''), 5000);
+  let msg = types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik`;
+  if (fromFile) msg += ' · Type VMSetting dari nama file (bisa diedit)';
+  if (guess) msg += ` · ${guess} Product ID dicocokkan mirip, cek tag “cek”`;
+  if (noId) msg += ` · ${noId} produk belum punya Product ID: isi dulu sebelum simpan`;
+  toast(msg, 7000);
 }
 function dpRender() {
   const pull = DP.mode === 'pull', qL = pull || DP.saved, vL = !pull;
-  $('dpTrx').value = DP.trx; $('dpType').value = DP.type; $('dpDate').value = DP.date || todayStr();
+  $('dpTrx').value = DP.trx; $('dpType').value = DP.type; $('dpType').readOnly = !DP.typeEdit; $('dpType').tabIndex = DP.typeEdit ? 0 : -1; $('dpDate').value = DP.date || todayStr();
   const st = $('dpStatus'); st.className = 'dp-badge' + (DP.saved ? ' ok' : '');
   st.textContent = !DP.rows.length ? 'Belum ada data' : pull ? 'Tersimpan · validasi Qty' : DP.saved ? 'Tersimpan di Spreadsheet' : 'Draft · belum disimpan';
   $('dpThc').hidden = !pull;
@@ -5297,7 +5317,7 @@ function dpRender() {
   const stp = (i, k, dis) => `<div class="dp-st"><button type="button" data-i="${i}" data-k="${k}" data-d="-1" ${dis ? 'disabled' : ''} aria-label="Kurangi">−</button><input type="number" min="0" inputmode="numeric" value="${DP.rows[i][k]}" data-i="${i}" data-k="${k}" ${dis ? 'disabled' : ''}><button type="button" data-i="${i}" data-k="${k}" data-d="1" ${dis ? 'disabled' : ''} aria-label="Tambah">+</button></div>`;
   $('dpTb').innerHTML = DP.rows.length ? DP.rows.map((r, i) => {
     const d = r.val - r.qty;
-    return `<tr><td class="n">${i + 1}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td class="c">${stp(i, 'qty', qL)}</td><td class="c">${stp(i, 'val', vL)}</td>` +
+    return `<tr><td class="n">${i + 1}</td><td>${r.id ? esc(r.id) + (r.chk ? ' <span class="dp-tag">cek</span>' : '') : `<input class="dp-idin" data-idf="${i}" placeholder="isi Product ID" autocomplete="off">`}</td><td>${esc(r.name)}</td><td class="c">${stp(i, 'qty', qL)}</td><td class="c">${stp(i, 'val', vL)}</td>` +
       (pull ? `<td><span class="dp-tag ${r.val === 0 ? '' : d === 0 ? 'ok' : 'bad'}">${r.val === 0 ? 'Belum' : d === 0 ? '✓ Sesuai' : 'Selisih ' + (d > 0 ? '+' : '') + d}</span></td>` : '') + '</tr>';
   }).join('') : `<tr><td colspan="6" class="dp-empty">${pull ? 'Masukkan Kode TRX lalu klik “Tarik Data”.' : 'Import file .csv untuk menampilkan data.'}</td></tr>`;
   $('dpHint').textContent = pull ? 'Data hasil tarik: kolom Qty terkunci, hanya Qty Validate yang bisa disesuaikan dengan tombol − dan +.'
@@ -5315,7 +5335,7 @@ async function dpPull(code) {
   try {
     const r = await (await fetch(`${GAS_URL()}?action=getDeployment&trx=${encodeURIComponent(code)}`)).json();
     if (!r.ok) throw new Error(r.error);
-    DP.mode = 'pull'; DP.trx = r.trx; DP.type = r.type; DP.date = r.date; DP.saved = true;
+    DP.mode = 'pull'; DP.typeEdit = false; DP.trx = r.trx; DP.type = r.type; DP.date = r.date; DP.saved = true;
     DP.rows = r.rows.map(x => ({ id: x.productId, name: x.productName, qty: Number(x.qty) || 0, val: Number(x.qtyValidate) || 0 }));
     $('dpTrxIn').value = r.trx; dpRender(); toast(`Data ${r.trx} dimuat: ${DP.rows.length} produk`);
   } catch (e) { toast('Gagal menarik data: ' + e.message + ckDeployHint(e), ckDeployHint(e) ? 9000 : 4500); }
@@ -5324,6 +5344,11 @@ async function dpPull(code) {
 async function dpSave() {
   if (!DP.rows.length) return;
   if (!gasReady()) return toast('Atur URL GAS terlebih dahulu', 3500);
+  if (DP.mode === 'new') {
+    const noId = DP.rows.findIndex(r => !String(r.id).trim());
+    if (noId >= 0) return toast(`Baris ${noId + 1} (${DP.rows[noId].name}) belum punya Product ID — isi kolom Product ID dulu`, 5000);
+    if (!String(DP.type).trim()) return toast('Isi Type VMSetting terlebih dahulu', 4000);
+  }
   const pull = DP.mode === 'pull', btn = $('dpSave'), lb = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
   try {
     const body = pull
@@ -5357,12 +5382,13 @@ function dpPrint() {
   window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50); setTimeout(done, 60000);
 }
 $('dpTb').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const r = DP.rows[b.dataset.i], k = b.dataset.k; r[k] = Math.max(0, r[k] + Number(b.dataset.d)); dpRender(); });
-$('dpTb').addEventListener('change', e => { const i = e.target; if (!i.dataset || !i.dataset.k) return; DP.rows[i.dataset.i][i.dataset.k] = Math.max(0, Math.floor(Number(i.value) || 0)); dpRender(); });
+$('dpTb').addEventListener('change', e => { const i = e.target; if (i.dataset && i.dataset.idf !== undefined) { DP.rows[i.dataset.idf].id = i.value.trim(); DP.rows[i.dataset.idf].chk = ''; return dpRender(); } if (!i.dataset || !i.dataset.k) return; DP.rows[i.dataset.i][i.dataset.k] = Math.max(0, Math.floor(Number(i.value) || 0)); dpRender(); });
 $('dpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { dpLoad(String(rd.result), f.name); $('dpFile').value = ''; }; rd.readAsText(f); };
 $('dpTabNew').onclick = () => dpMode('new'); $('dpTabPull').onclick = () => dpMode('pull');
 $('dpPull').onclick = () => dpPull(); $('dpReload').onclick = dpLoadList;
 $('dpTrxIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dpPull(); } });
 $('dpChips').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) dpPull(b.dataset.t); });
+$('dpType').addEventListener('input', e => { if (DP.typeEdit) DP.type = e.target.value; });
 $('dpSave').onclick = dpSave; $('dpXls').onclick = dpXls; $('dpPrint').onclick = dpPrint;
 $('dpClear').onclick = async () => {
   if (DP.rows.length && !DP.saved && !(await ask('Data belum disimpan ke spreadsheet dan akan hilang dari layar.\nBersihkan layar?', { title: 'Ada data belum disimpan', ok: 'Bersihkan', danger: true }))) return;
