@@ -456,9 +456,9 @@ body:not(.dp-mode) #deployPanel { display: none !important; }
 #deployPanel input[readonly] { background: #F1F1EE; font-weight: 700; }
 .dp-badge { display: inline-block; font-weight: 800; font-size: .72rem; padding: .3rem .65rem; border-radius: 99px; background: #F0F0ED; color: #5F5E57; } .dp-badge.ok { background: #E4F4EA; color: #1B7F4B; }
 .dp-stat { background: #F7F7F4; border-radius: .7rem; padding: .55rem .8rem; } .dp-stat small { color: #5F5E57; font-weight: 700; font-size: .68rem; } .dp-stat b { display: block; font-size: 1.25rem; }
-.dp-tw { overflow: auto; border: 1px solid #E2E1DB; border-radius: .7rem; max-height: 62vh; }
+.dp-tw { position: relative; z-index: 0; isolation: isolate; overflow: auto; border: 1px solid #E2E1DB; border-radius: .7rem; max-height: 62vh; }
 .dp-t { width: 100%; border-collapse: collapse; min-width: 620px; }
-.dp-t th { position: sticky; top: 0; background: #141414; color: #FBB315; text-align: left; font-size: .72rem; padding: .55rem .7rem; white-space: nowrap; }
+.dp-t th { position: sticky; top: 0; z-index: 5; background: #141414; color: #FBB315; text-align: left; font-size: .72rem; padding: .55rem .7rem; white-space: nowrap; }
 .dp-t td { padding: .4rem .7rem; border-top: 1px solid #E2E1DB; font-size: .85rem; } .dp-t tr:nth-child(even) td { background: #F7F7F4; }
 .dp-t .c { text-align: center; } .dp-t td.n { color: #5F5E57; width: 40px; }
 .dp-st { display: inline-flex; align-items: center; border: 1px solid #D4D3CA; border-radius: .55rem; overflow: hidden; background: #fff; }
@@ -5221,13 +5221,13 @@ function pbTjInit() {
    ===================================================================== */
 const DP = { mode: 'new', trx: '', type: '', date: '', rows: [], saved: false, sid: '', list: [], listed: false };
 const dpMem = () => ({ m: DP.mode, t: DP.trx });
-function dpCsv(t) {
-  const r = []; let row = [], f = '', q = false; t = t.replace(/^\uFEFF/, '');
+function dpCsv(t, d) {
+  d = d || ','; const r = []; let row = [], f = '', q = false; t = t.replace(/^\uFEFF/, '');
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true;
-    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === d) { row.push(f); f = ''; }
     else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x !== '')) r.push(row); row = []; }
     else f += c;
   }
@@ -5259,23 +5259,31 @@ function dpMode(m) {
   $('dpFname').textContent = ''; $('dpFile').value = '';
   dpRender(); if (m === 'pull') dpLoadList();
 }
+function dpTypeFromFile(name) {   // "KF_-_Standard_SKU_Oct26_-_Luar_Kota_-_Drink_Mix_-_Versi_1__2_.csv" -> "KF - Standard SKU Oct26 - Luar Kota - Drink Mix - Versi 1"
+  return String(name || '').replace(/\.[a-z0-9]+$/i, '').replace(/__\d+_$/, '').replace(/\s*\(\d+\)$/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+}
 function dpLoad(text, name) {
-  const t = dpCsv(text);
-  if (t.length < 2) return toast('File kosong / tidak ada baris data');
-  const h = t[0].map(x => x.trim().toLowerCase()), ix = k => h.indexOf(k);
+  text = String(text || '').replace(/^\uFEFF/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const semi = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length;   // Excel Indonesia menyimpan CSV dengan pemisah ;
+  const t = dpCsv(text, semi ? ';' : ',');
+  if (t.length < 2) return toast('File tidak berisi baris data (hanya header / kosong)', 5000);
+  const h = t[0].map(x => x.trim().toLowerCase().replace(/[\s_]+/g, '_')), ix = (...k) => { for (const a of k) { const i = h.indexOf(a); if (i >= 0) return i; } return -1; };
   const iId = ix('product_id'), iNm = ix('product_name'), iSl = ix('slot_setting_name'), iMin = ix('minimum_stock_in');
-  if (iId < 0 || iNm < 0 || iSl < 0) return toast('Kolom product_id / product_name / slot_setting_name tidak ditemukan — file ini bukan format vmsetting', 6000);
+  if (iId < 0 || iNm < 0) return toast('Format file tidak dikenali — butuh kolom Product ID & Product Name (vmsetting atau Slot Setting Menu). Kolom terbaca: ' + t[0].slice(0, 4).join(', '), 7000);
   const m = new Map(), types = new Set(); let type = '';
   t.slice(1).forEach(r => {
     const id = (r[iId] || '').trim(); if (!id) return;
-    const sl = (r[iSl] || '').trim(); if (sl) { types.add(sl); if (!type) type = sl; }
-    const q = iMin >= 0 ? Math.max(1, parseInt(r[iMin], 10) || 1) : 1;
+    const sl = iSl >= 0 ? (r[iSl] || '').trim() : ''; if (sl) { types.add(sl); if (!type) type = sl; }
+    const q = iMin >= 0 ? Math.max(1, parseInt(r[iMin], 10) || 1) : 1;   // tanpa minimum_stock_in: 1 per slot
     if (m.has(id)) m.get(id).qty += q; else m.set(id, { id, name: (r[iNm] || '').trim(), qty: q, val: 0 });
   });
   if (!m.size) return toast('Tidak ada produk pada file');
+  const fromFile = !type; if (fromFile) type = dpTypeFromFile(name);
+  if (!type) return toast('Type VMSetting tidak terbaca (tidak ada kolom slot_setting_name dan nama file kosong)', 5000);
   DP.mode = 'new'; DP.type = type; DP.rows = [...m.values()]; DP.saved = false; DP.sid = dpSid(); DP.date = todayStr(); DP.trx = dpNextTrx();
   $('dpFname').textContent = name || ''; dpRender();
-  toast(types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik`, 4500);
+  toast(types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik` + (fromFile ? ' · Type VMSetting diambil dari nama file' : ''), 5000);
 }
 function dpRender() {
   const pull = DP.mode === 'pull', qL = pull || DP.saved, vL = !pull;
@@ -5350,7 +5358,7 @@ function dpPrint() {
 }
 $('dpTb').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const r = DP.rows[b.dataset.i], k = b.dataset.k; r[k] = Math.max(0, r[k] + Number(b.dataset.d)); dpRender(); });
 $('dpTb').addEventListener('change', e => { const i = e.target; if (!i.dataset || !i.dataset.k) return; DP.rows[i.dataset.i][i.dataset.k] = Math.max(0, Math.floor(Number(i.value) || 0)); dpRender(); });
-$('dpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => dpLoad(String(rd.result), f.name); rd.readAsText(f); };
+$('dpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { dpLoad(String(rd.result), f.name); $('dpFile').value = ''; }; rd.readAsText(f); };
 $('dpTabNew').onclick = () => dpMode('new'); $('dpTabPull').onclick = () => dpMode('pull');
 $('dpPull').onclick = () => dpPull(); $('dpReload').onclick = dpLoadList;
 $('dpTrxIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dpPull(); } });
