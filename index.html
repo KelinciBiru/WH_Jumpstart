@@ -95,6 +95,14 @@
   .pp-meta td { padding: 1px 0; vertical-align: top; }
   .pp-meta td:first-child { width: 30mm; font-weight: 700; white-space: nowrap; }
   .pp-meta td:nth-child(2) { width: 4mm; }
+  .pp-metawrap { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+  .pp-metawrap .pp-meta { flex: 1 1 auto; min-width: 0; }
+  .pp-metawrap .pp-meta td:nth-child(3) { word-break: break-word; }
+  .pp-fill { flex: 0 0 64mm; font-size: 8.5pt; }
+  .pp-fr { display: flex; align-items: flex-end; height: 4.9mm; }
+  .pp-fr b { flex: 0 0 22mm; white-space: nowrap; }
+  .pp-fr span { flex: 0 0 4mm; }
+  .pp-fr i { flex: 1; border-bottom: 0.25mm solid #000; height: 3.6mm; }
   .pp-tbl { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
   .pp-tbl th, .pp-tbl td { border: 1px solid #000; padding: 3px 4px; }
   .pp-tbl th { background: #FEEDB8; text-align: center; }
@@ -2577,7 +2585,8 @@ function groupRows(rows) {
   const r = rows.map(x => ({ ...x, cat: catInfo(x.name, x.sku) }));
   return r.sort((a, b) => (!a.cat.drink) - (!b.cat.drink) || a.cat.order - b.cat.order || a.cat.label.localeCompare(b.cat.label));
 }
-const metaRows = pairs => `<table class="pp-meta">${pairs.map(([k, v]) => `<tr><td>${k}</td><td>:</td><td>${esc(v || '-')}</td></tr>`).join('')}</table>`;
+const metaRows = pairs => `<div class="pp-metawrap"><table class="pp-meta">${pairs.map(([k, v]) => `<tr><td>${k}</td><td>:</td><td>${esc(v || '-')}</td></tr>`).join('')}</table>
+  <div class="pp-fill"><div class="pp-fr"><b>Nama</b><span>:</span><i></i></div><div class="pp-fr"><b>Validate by</b><span>:</span><i></i></div></div></div>`;
 const printHead = t => `<div class="pp-head"><img src="${LOGO_SRC}" alt=""><div><div class="pp-org">Warehouse Jumpstart Indonesia</div><div class="pp-title">${t}</div></div></div>`;
 const signBlock = driver => `<div class="pp-sign"><div><div class="ln"></div><b>Packer</b><br>( ........................ )</div><div><div class="ln"></div><b>Driver</b><br>( ${esc(driver)} )</div></div>`;
 const noteBlock = () => `<div class="pp-note"><div class="pp-note-t">Keterangan:</div><ul>
