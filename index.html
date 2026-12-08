@@ -442,6 +442,43 @@ body:not(.auth-locked) #loginGate { display: none; }
 }
 @media print { #loginGate { display: none !important; } }
 </style>
+<style id="dp-css">
+/* ===== MENU NEW DEPLOYMENT (additif) ===== */
+body:not(.dp-mode) #deployPanel { display: none !important; }
+#dpPrintArea { display: none; }
+.dp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: #F0F0ED; border-radius: .6rem; padding: 4px; }
+.dp-seg button { min-height: 40px; border-radius: .45rem; font-weight: 700; font-size: .8rem; color: #686760; background: none; border: 0; }
+.dp-seg button.on { background: #fff; color: #141414; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.dp-drop { display: flex; flex: 1; min-width: 260px; gap: .8rem; align-items: center; border: 2px dashed #D4D3CA; border-radius: .8rem; padding: .9rem 1rem; background: #F7F7F4; cursor: pointer; }
+.dp-drop:hover { border-color: #85847A; }
+.dp-ic { width: 42px; height: 42px; flex: none; border-radius: 50%; background: #FBB315; color: #141414; display: grid; place-items: center; font-size: 1.2rem; }
+.dp-drop b { display: block; font-size: 1rem; } .dp-sub { display: block; color: #5F5E57; font-size: .78rem; } .dp-fn { display: block; font-weight: 700; font-size: .8rem; }
+#deployPanel input[readonly] { background: #F1F1EE; font-weight: 700; }
+.dp-badge { display: inline-block; font-weight: 800; font-size: .72rem; padding: .3rem .65rem; border-radius: 99px; background: #F0F0ED; color: #5F5E57; } .dp-badge.ok { background: #E4F4EA; color: #1B7F4B; }
+.dp-stat { background: #F7F7F4; border-radius: .7rem; padding: .55rem .8rem; } .dp-stat small { color: #5F5E57; font-weight: 700; font-size: .68rem; } .dp-stat b { display: block; font-size: 1.25rem; }
+.dp-tw { overflow: auto; border: 1px solid #E2E1DB; border-radius: .7rem; max-height: 62vh; }
+.dp-t { width: 100%; border-collapse: collapse; min-width: 620px; }
+.dp-t th { position: sticky; top: 0; background: #141414; color: #FBB315; text-align: left; font-size: .72rem; padding: .55rem .7rem; white-space: nowrap; }
+.dp-t td { padding: .4rem .7rem; border-top: 1px solid #E2E1DB; font-size: .85rem; } .dp-t tr:nth-child(even) td { background: #F7F7F4; }
+.dp-t .c { text-align: center; } .dp-t td.n { color: #5F5E57; width: 40px; }
+.dp-st { display: inline-flex; align-items: center; border: 1px solid #D4D3CA; border-radius: .55rem; overflow: hidden; background: #fff; }
+.dp-st button { width: 38px; height: 38px; border: 0; background: #F0F0ED; color: #141414; font-size: 1.1rem; font-weight: 800; }
+.dp-st button:active:not(:disabled) { background: #FBB315; }
+.dp-st input { width: 56px; height: 38px; border: 0 !important; border-radius: 0 !important; text-align: center; font-weight: 800; font-size: 16px; padding: 0 !important; min-height: 0 !important; -moz-appearance: textfield; }
+.dp-st input::-webkit-outer-spin-button, .dp-st input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.dp-st button:disabled, .dp-st input:disabled { opacity: .4; cursor: not-allowed; background: #F0F0ED; }
+.dp-tag { font-size: .7rem; font-weight: 800; padding: .2rem .5rem; border-radius: 99px; white-space: nowrap; background: #F0F0ED; color: #5F5E57; } .dp-tag.ok { background: #E4F4EA; color: #1B7F4B; } .dp-tag.bad { background: #FBE7E5; color: #B3261E; }
+.dp-empty { padding: 2rem 1rem; text-align: center; color: #5F5E57; }
+#dpTrxIn { font-size: 16px; }
+@media print {
+  body.dp-printing > *:not(#dpPrintArea) { display: none !important; }
+  body.dp-printing #dpPrintArea { display: block !important; color: #111; font-family: system-ui, sans-serif; }
+  #dpPrintArea h2 { margin: 0 0 4px; font-size: 16pt; } #dpPrintArea table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  #dpPrintArea th { background: #141414 !important; color: #FBB315 !important; text-align: left; font-size: 9pt; padding: 4px 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #dpPrintArea td { border-top: 1px solid #bbb; font-size: 9pt; padding: 3px 6px; }
+  #dpPrintArea .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; text-align: center; font-size: 9pt; } #dpPrintArea .sig div { border-top: 1px solid #111; padding-top: 4px; }
+}
+</style>
 <style id="pb-css">
 /* ===== MENU PRINT/CETAK > PRINT BARCODE (additif) ===== */
 body:not(.pb-mode) #printPanel { display: none !important; }
@@ -738,6 +775,11 @@ body:not(.pb-mode) #printPanel { display: none !important; }
         <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/></svg>
         Print Barcode
       </a>
+      <div data-menu-group="deploy" class="nav-label" style="padding-top:1.1rem">Deployment</div>
+      <a href="#" data-menu="deploy" class="nav-item nav-sub">
+        <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
+        New Deployment
+      </a>
     </nav>
     <div class="space-y-2.5 border-t border-slate-200 px-6 py-5 text-xs text-slate-500">
       <div class="flex items-center gap-2"><span id="dot" class="h-2 w-2 rounded-full bg-slate-500"></span><span id="statusText">Menghubungkan…</span></div>
@@ -777,6 +819,7 @@ body:not(.pb-mode) #printPanel { display: none !important; }
         <button type="button" data-menu="retur" class="menu-btn flex-1 rounded-md px-3 py-2 font-semibold">Retur</button>
         <button type="button" data-menu="reject" class="menu-btn flex-1 rounded-md px-3 py-2 font-semibold">Reject</button>
         <button type="button" data-menu="print" class="menu-btn flex-1 rounded-md px-3 py-2 font-semibold">Cetak</button>
+        <button type="button" data-menu="deploy" class="menu-btn flex-1 rounded-md px-3 py-2 font-semibold">Deploy</button>
       </nav>
 
       <!-- TAB OTHER REQUEST: Import Request | Event -->
@@ -968,6 +1011,35 @@ body:not(.pb-mode) #printPanel { display: none !important; }
           </div>
         </div>
         <p class="text-xs text-slate-500">Nama Checker otomatis sesuai username login, barcode dari sheet “Source Barcode”. <b>Category</b> wajib dipilih sebelum scan dan <b>Remark</b> (Reject/Scrap atau Expired) wajib diisi per baris sebelum simpan — keduanya ikut tercatat di spreadsheet &amp; file CSV. Setiap scan menjadi <b>baris baru</b> (tidak menimpa data yang sudah ada) dan Qty bisa diubah. Tiap produk bisa diberi <b>sampai 5 foto bukti</b> (kolom Foto): tombol <b>Kamera</b> langsung membuka kamera perangkat dan hasil jepretan otomatis diberi <b>timestamp, lokasi WH, dan logo Jumpstart</b> di dalam gambar; tombol <b>Galeri</b> memilih foto yang sudah ada (tanpa watermark). Foto masuk ke sheet “Reject Scrap” sebagai gambar di dalam sel, bukan link. File CSV hanya memuat jumlah foto (CSV tidak bisa membawa gambar).</p>
+      </section>
+
+      <!-- NEW DEPLOYMENT (ADMIN) -->
+      <section id="deployPanel" class="no-print panel space-y-4 p-4 md:p-5">
+        <div class="dp-seg" role="tablist"><button type="button" id="dpTabNew" class="on">Buat Baru · Import CSV</button><button type="button" id="dpTabPull">Tarik Data · Kode TRX</button></div>
+        <div id="dpNewBox" class="flex flex-wrap items-center gap-2">
+          <label for="dpFile" class="dp-drop"><span class="dp-ic">⇪</span><span><b>Import file Excel .csv</b><span class="dp-sub">Kolom wajib: product_id, product_name, slot_setting_name</span><span id="dpFname" class="dp-fn"></span></span><input id="dpFile" type="file" accept=".csv,text/csv" hidden></label>
+        </div>
+        <div id="dpPullBox" class="hidden">
+          <div class="flex flex-wrap items-end gap-2"><label class="field min-w-[220px] flex-1">Kode TRX<input id="dpTrxIn" list="dpTrxList" type="text" placeholder="mis. TRX-20261208-001" autocomplete="off" autocapitalize="characters"></label><datalist id="dpTrxList"></datalist><button id="dpPull" type="button" class="btn btn-dark">Tarik Data</button><button id="dpReload" type="button" class="btn btn-ghost">Muat ulang daftar</button></div>
+          <div id="dpChips" class="mt-2 flex flex-wrap gap-2"></div>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="field">Kode TRX (otomatis)<input id="dpTrx" type="text" readonly tabindex="-1" placeholder="terisi setelah import"></label>
+          <label class="field">Type VMSetting (dari slot_setting_name)<input id="dpType" type="text" readonly tabindex="-1" placeholder="terisi setelah import"></label>
+          <label class="field">Tanggal<input id="dpDate" type="text" readonly tabindex="-1"></label>
+          <div class="field">Status<div><span id="dpStatus" class="dp-badge">Belum ada data</span></div></div>
+        </div>
+        <div id="dpStats" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
+        <div class="dp-tw"><table class="dp-t"><thead><tr><th>No</th><th>Product ID</th><th>Product Name</th><th class="c">Qty</th><th class="c">Qty Validate</th><th id="dpThc">Cek</th></tr></thead><tbody id="dpTb"></tbody></table></div>
+        <p id="dpHint" class="text-xs text-slate-500"></p>
+        <div class="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+          <button id="dpClear" type="button" class="btn btn-ghost">Bersihkan layar</button>
+          <div class="ml-auto flex flex-wrap gap-2">
+            <button id="dpPrint" type="button" class="btn btn-ghost">Cetak / Print</button>
+            <button id="dpXls" type="button" class="btn btn-ghost">Simpan ke Excel</button>
+            <button id="dpSave" type="button" class="btn btn-accent">Simpan ke Spreadsheet</button>
+          </div>
+        </div>
       </section>
 
       <!-- PRINT/CETAK > PRINT BARCODE (Manager, SPV, Admin) -->
@@ -1402,7 +1474,7 @@ const state = {
   excelIds: new Map(),            // normName -> ID dari baris "Need Refill 2" di Excel (cadangan)
   overrides: JSON.parse(localStorage.getItem(LS.ovr) || '{}'),
   drivers: [], sheets: [], req: [], fileName: '', cache: new Map(), role: localStorage.getItem(LS.role) || 'admin',
-  menu: ['other', 'checker', 'retur', 'reject', 'print'].includes(localStorage.getItem(LS.menu)) ? localStorage.getItem(LS.menu) : 'planner'
+  menu: ['other', 'checker', 'retur', 'reject', 'print', 'deploy'].includes(localStorage.getItem(LS.menu)) ? localStorage.getItem(LS.menu) : 'planner'
 };
 const SRC = { planner: null, other: null };   // file Excel asli hasil import (untuk Share ke Checker)
 const $ = id => document.getElementById(id);
@@ -2803,6 +2875,12 @@ const MENUS = {
     saveAction: '', loadAction: '', noun: 'Print Barcode', loadTitle: 'Print Barcode', fp: 'PrintBarcode_',
     xlsLabel: 'Print Barcode', xlsSheet: 'Print Barcode', xlsFile: 'PrintBarcode',
     packer: '', loadBtn: 'Muat data', empty: 'Belum ada data'
+  },
+  deploy: {
+    nav: 'Deployment', title: 'New Deployment', sub: 'Import CSV vmsetting, Kode TRX otomatis, tarik data & validasi Qty · khusus Admin', side: 'Deployment · Warehouse PG',
+    saveAction: '', loadAction: '', noun: 'New Deployment', loadTitle: 'New Deployment', fp: 'NewDeployment_',
+    xlsLabel: 'New Deployment', xlsSheet: 'New Deployment', xlsFile: 'NewDeployment',
+    packer: '', loadBtn: 'Muat data', empty: 'Belum ada data'
   }
 };
 const L = () => MENUS[state.menu];
@@ -2817,7 +2895,8 @@ function snapshotMenu() {
 function applyMenu() {
   const m = L();
   document.body.classList.toggle('ck-mode', state.menu === 'checker');
-  document.body.classList.toggle('ri-mode', state.menu === 'retur' || state.menu === 'reject' || state.menu === 'print');   // Print Barcode juga menyembunyikan elemen Planner
+  document.body.classList.toggle('ri-mode', state.menu === 'retur' || state.menu === 'reject' || state.menu === 'print' || state.menu === 'deploy');   // Print Barcode juga menyembunyikan elemen Planner
+  document.body.classList.toggle('dp-mode', state.menu === 'deploy');
   document.body.classList.toggle('pb-mode', state.menu === 'print');   // Reject/Scrap memakai aturan sembunyi elemen Planner yang sama dengan Retur
   $('returPanel').classList.toggle('hidden', state.menu !== 'retur');
   $('rejectPanel').classList.toggle('hidden', state.menu !== 'reject');
@@ -2849,6 +2928,7 @@ function applyMenu() {
   if (state.menu === 'retur') riEnter();
   if (state.menu === 'reject') rjEnter();
   if (state.menu === 'print' && typeof pbEnter === 'function') pbEnter();
+  if (state.menu === 'deploy' && typeof dpEnter === 'function') dpEnter();
 }
 function switchMenu(key) {
   if (!MENUS[key] || key === state.menu || !ACCESS.menus.includes(key)) return;
@@ -5131,6 +5211,156 @@ function pbTjInit() {
   });
 }
 </script>
+<div id="dpPrintArea" aria-hidden="true"></div>
+<script id="dp-js">
+/* =====================================================================
+   NEW DEPLOYMENT (ADMIN) — import CSV vmsetting, Kode TRX otomatis, tarik data per Kode TRX
+   GAS: saveDeployment (mode new / validate), getDeployment, listDeployments -> sheet "New Deployment"
+   Mode Baru  : Qty bisa diatur (− / +), Qty Validate terkunci.
+   Mode Tarik : Qty terkunci, hanya Qty Validate yang bisa diatur.
+   ===================================================================== */
+const DP = { mode: 'new', trx: '', type: '', date: '', rows: [], saved: false, sid: '', list: [], listed: false };
+const dpMem = () => ({ m: DP.mode, t: DP.trx });
+function dpCsv(t) {
+  const r = []; let row = [], f = '', q = false; t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x !== '')) r.push(row); row = []; }
+    else f += c;
+  }
+  row.push(f); if (row.some(x => x !== '')) r.push(row);
+  return r;
+}
+const dpYmd = () => todayStr().replace(/-/g, '');
+function dpNextTrx() {
+  const p = 'TRX-' + dpYmd() + '-'; let max = 0;
+  DP.list.forEach(x => { if (String(x.trx).indexOf(p) === 0) max = Math.max(max, parseInt(String(x.trx).slice(p.length), 10) || 0); });
+  return p + String(max + 1).padStart(3, '0');
+}
+function dpSid() { return 'DPL-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+async function dpEnter() { if (!DP.date) DP.date = todayStr(); dpRender(); if (!DP.listed && gasReady()) dpLoadList(); }
+async function dpLoadList() {
+  if (!gasReady()) return;
+  try {
+    const r = await (await fetch(`${GAS_URL()}?action=listDeployments`)).json();
+    if (!r.ok) throw new Error(r.error);
+    DP.list = r.items || []; DP.listed = true;
+    if (DP.mode === 'new' && DP.rows.length && !DP.saved) DP.trx = dpNextTrx();
+    dpRender();
+  } catch (e) { toast('Gagal memuat daftar Kode TRX: ' + e.message + ckDeployHint(e), ckDeployHint(e) ? 9000 : 4500); }
+}
+function dpMode(m) {
+  DP.mode = m; DP.trx = ''; DP.type = ''; DP.rows = []; DP.saved = false; DP.sid = ''; DP.date = todayStr();
+  $('dpTabNew').classList.toggle('on', m === 'new'); $('dpTabPull').classList.toggle('on', m === 'pull');
+  $('dpNewBox').classList.toggle('hidden', m !== 'new'); $('dpPullBox').classList.toggle('hidden', m !== 'pull');
+  $('dpFname').textContent = ''; $('dpFile').value = '';
+  dpRender(); if (m === 'pull') dpLoadList();
+}
+function dpLoad(text, name) {
+  const t = dpCsv(text);
+  if (t.length < 2) return toast('File kosong / tidak ada baris data');
+  const h = t[0].map(x => x.trim().toLowerCase()), ix = k => h.indexOf(k);
+  const iId = ix('product_id'), iNm = ix('product_name'), iSl = ix('slot_setting_name'), iMin = ix('minimum_stock_in');
+  if (iId < 0 || iNm < 0 || iSl < 0) return toast('Kolom product_id / product_name / slot_setting_name tidak ditemukan — file ini bukan format vmsetting', 6000);
+  const m = new Map(), types = new Set(); let type = '';
+  t.slice(1).forEach(r => {
+    const id = (r[iId] || '').trim(); if (!id) return;
+    const sl = (r[iSl] || '').trim(); if (sl) { types.add(sl); if (!type) type = sl; }
+    const q = iMin >= 0 ? Math.max(1, parseInt(r[iMin], 10) || 1) : 1;
+    if (m.has(id)) m.get(id).qty += q; else m.set(id, { id, name: (r[iNm] || '').trim(), qty: q, val: 0 });
+  });
+  if (!m.size) return toast('Tidak ada produk pada file');
+  DP.mode = 'new'; DP.type = type; DP.rows = [...m.values()]; DP.saved = false; DP.sid = dpSid(); DP.date = todayStr(); DP.trx = dpNextTrx();
+  $('dpFname').textContent = name || ''; dpRender();
+  toast(types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik`, 4500);
+}
+function dpRender() {
+  const pull = DP.mode === 'pull', qL = pull || DP.saved, vL = !pull;
+  $('dpTrx').value = DP.trx; $('dpType').value = DP.type; $('dpDate').value = DP.date || todayStr();
+  const st = $('dpStatus'); st.className = 'dp-badge' + (DP.saved ? ' ok' : '');
+  st.textContent = !DP.rows.length ? 'Belum ada data' : pull ? 'Tersimpan · validasi Qty' : DP.saved ? 'Tersimpan di Spreadsheet' : 'Draft · belum disimpan';
+  $('dpThc').hidden = !pull;
+  const tq = DP.rows.reduce((a, r) => a + r.qty, 0), tv = DP.rows.reduce((a, r) => a + r.val, 0), ok = DP.rows.filter(r => r.val === r.qty).length;
+  const sc = (l, v) => `<div class="dp-stat"><small>${l}</small><b>${v}</b></div>`;
+  $('dpStats').innerHTML = DP.rows.length ? sc('PRODUK', DP.rows.length) + sc('TOTAL QTY', fmt(tq)) + (pull ? sc('TOTAL VALIDATE', fmt(tv)) + sc('SESUAI', ok + '/' + DP.rows.length) : '') : '';
+  const stp = (i, k, dis) => `<div class="dp-st"><button type="button" data-i="${i}" data-k="${k}" data-d="-1" ${dis ? 'disabled' : ''} aria-label="Kurangi">−</button><input type="number" min="0" inputmode="numeric" value="${DP.rows[i][k]}" data-i="${i}" data-k="${k}" ${dis ? 'disabled' : ''}><button type="button" data-i="${i}" data-k="${k}" data-d="1" ${dis ? 'disabled' : ''} aria-label="Tambah">+</button></div>`;
+  $('dpTb').innerHTML = DP.rows.length ? DP.rows.map((r, i) => {
+    const d = r.val - r.qty;
+    return `<tr><td class="n">${i + 1}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td class="c">${stp(i, 'qty', qL)}</td><td class="c">${stp(i, 'val', vL)}</td>` +
+      (pull ? `<td><span class="dp-tag ${r.val === 0 ? '' : d === 0 ? 'ok' : 'bad'}">${r.val === 0 ? 'Belum' : d === 0 ? '✓ Sesuai' : 'Selisih ' + (d > 0 ? '+' : '') + d}</span></td>` : '') + '</tr>';
+  }).join('') : `<tr><td colspan="6" class="dp-empty">${pull ? 'Masukkan Kode TRX lalu klik “Tarik Data”.' : 'Import file .csv untuk menampilkan data.'}</td></tr>`;
+  $('dpHint').textContent = pull ? 'Data hasil tarik: kolom Qty terkunci, hanya Qty Validate yang bisa disesuaikan dengan tombol − dan +.'
+    : DP.saved ? 'Sudah tersimpan. Untuk validasi, tarik lagi lewat tab “Tarik Data · Kode TRX”.' : 'Qty diisi officer (− / +). Qty Validate terkunci sampai data ditarik kembali lewat Kode TRX.';
+  $('dpTrxList').innerHTML = DP.list.map(x => `<option value="${esc(x.trx)}">`).join('');
+  $('dpChips').innerHTML = DP.list.slice(0, 8).map(x => `<button type="button" class="btn btn-ghost" style="padding:.3rem .7rem;font-size:.75rem" data-t="${esc(x.trx)}" title="${esc(x.type)}">${esc(x.trx)} · ${x.count}</button>`).join('') || '<span class="text-xs text-slate-500">Belum ada Kode TRX tersimpan.</span>';
+  $('dpSave').disabled = !DP.rows.length || (!pull && DP.saved);
+  $('dpPrint').disabled = $('dpXls').disabled = $('dpClear').disabled = !DP.rows.length;
+}
+async function dpPull(code) {
+  code = String(code || $('dpTrxIn').value).trim().toUpperCase();
+  if (!code) return toast('Isi Kode TRX terlebih dahulu');
+  if (!gasReady()) return toast('Atur URL GAS terlebih dahulu', 3500);
+  const b = $('dpPull'), lb = b.textContent; b.disabled = true; b.textContent = 'Menarik…';
+  try {
+    const r = await (await fetch(`${GAS_URL()}?action=getDeployment&trx=${encodeURIComponent(code)}`)).json();
+    if (!r.ok) throw new Error(r.error);
+    DP.mode = 'pull'; DP.trx = r.trx; DP.type = r.type; DP.date = r.date; DP.saved = true;
+    DP.rows = r.rows.map(x => ({ id: x.productId, name: x.productName, qty: Number(x.qty) || 0, val: Number(x.qtyValidate) || 0 }));
+    $('dpTrxIn').value = r.trx; dpRender(); toast(`Data ${r.trx} dimuat: ${DP.rows.length} produk`);
+  } catch (e) { toast('Gagal menarik data: ' + e.message + ckDeployHint(e), ckDeployHint(e) ? 9000 : 4500); }
+  b.disabled = false; b.textContent = lb;
+}
+async function dpSave() {
+  if (!DP.rows.length) return;
+  if (!gasReady()) return toast('Atur URL GAS terlebih dahulu', 3500);
+  const pull = DP.mode === 'pull', btn = $('dpSave'), lb = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const body = pull
+      ? { action: 'saveDeployment', mode: 'validate', trx: DP.trx, rows: DP.rows.map(r => ({ productId: r.id, qtyValidate: r.val })) }
+      : { action: 'saveDeployment', mode: 'new', trx: DP.trx, sid: DP.sid, type: DP.type, date: DP.date, rows: DP.rows.map(r => ({ productId: r.id, productName: r.name, qty: r.qty })) };
+    const r = await (await fetch(GAS_URL(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
+    if (!r.ok) throw new Error(r.error);
+    if (pull) toast(`Qty Validate ${DP.trx} diperbarui: ${r.updated} baris`, 4000);
+    else { DP.trx = r.trx; DP.saved = true; DP.list.unshift({ trx: r.trx, type: DP.type, date: DP.date, count: DP.rows.length }); toast(r.duplicate ? `Data ini sudah tersimpan sebelumnya sebagai ${r.trx} (tidak digandakan)` : `Tersimpan ke sheet “${r.sheet}”: ${r.saved} baris · ${r.trx}`, 5000); }
+    dpRender();
+  } catch (e) { toast('Gagal menyimpan: ' + e.message + ckDeployHint(e), ckDeployHint(e) ? 9000 : 4500); btn.disabled = false; }
+  btn.textContent = lb;
+}
+function dpAoa() {
+  const pull = DP.mode === 'pull';
+  return [['Kode TRX', 'Tanggal', 'Type VMSetting', 'Product ID', 'Product Name', 'Qty', 'Qty Validate']]
+    .concat(DP.rows.map(r => [DP.trx, DP.date, DP.type, r.id, r.name, r.qty, pull || DP.saved ? r.val : '']));
+}
+function dpXls() {
+  if (!DP.rows.length) return toast('Belum ada data');
+  const ws = XLSX.utils.aoa_to_sheet(dpAoa()); ws['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 50 }, { wch: 12 }, { wch: 46 }, { wch: 8 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'New Deployment');
+  XLSX.writeFile(wb, `NewDeployment_${DP.trx || 'draft'}.xlsx`); toast(`Download Excel: ${DP.rows.length} baris`, 3000);
+}
+function dpPrint() {
+  if (!DP.rows.length) return toast('Belum ada data');
+  const pull = DP.mode === 'pull';
+  $('dpPrintArea').innerHTML = `<h2>Deployment VMSetting</h2><div style="font-size:10pt"><b>Kode TRX:</b> ${esc(DP.trx)} &nbsp;·&nbsp; <b>Tanggal:</b> ${esc(DP.date)}<br><b>Type VMSetting:</b> ${esc(DP.type)}</div><table><thead><tr><th>No</th><th>Product ID</th><th>Product Name</th><th>Qty</th><th>Qty Validate</th></tr></thead><tbody>${DP.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.qty}</td><td>${pull ? r.val : ''}</td></tr>`).join('')}</tbody></table><div class="sig"><div>Disiapkan (Officer)</div><div>Dicek (Admin)</div></div>`;
+  document.body.classList.add('dp-printing');
+  const done = () => { document.body.classList.remove('dp-printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50); setTimeout(done, 60000);
+}
+$('dpTb').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const r = DP.rows[b.dataset.i], k = b.dataset.k; r[k] = Math.max(0, r[k] + Number(b.dataset.d)); dpRender(); });
+$('dpTb').addEventListener('change', e => { const i = e.target; if (!i.dataset || !i.dataset.k) return; DP.rows[i.dataset.i][i.dataset.k] = Math.max(0, Math.floor(Number(i.value) || 0)); dpRender(); });
+$('dpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => dpLoad(String(rd.result), f.name); rd.readAsText(f); };
+$('dpTabNew').onclick = () => dpMode('new'); $('dpTabPull').onclick = () => dpMode('pull');
+$('dpPull').onclick = () => dpPull(); $('dpReload').onclick = dpLoadList;
+$('dpTrxIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dpPull(); } });
+$('dpChips').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) dpPull(b.dataset.t); });
+$('dpSave').onclick = dpSave; $('dpXls').onclick = dpXls; $('dpPrint').onclick = dpPrint;
+$('dpClear').onclick = async () => {
+  if (DP.rows.length && !DP.saved && !(await ask('Data belum disimpan ke spreadsheet dan akan hilang dari layar.\nBersihkan layar?', { title: 'Ada data belum disimpan', ok: 'Bersihkan', danger: true }))) return;
+  dpMode(DP.mode); toast('Layar dibersihkan', 2000);
+};
+</script>
 <script id="m-ux-js">
 /* Lapisan UX mobile: dock + sheet. Hanya memanggil handler yang sudah ada (tidak mengubah logika). */
 (() => {
@@ -5146,11 +5376,11 @@ function pbTjInit() {
     print:'M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z',
     xls:'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
     ref:'M4 4v6h6M20 20v-6h-6M20 9a8 8 0 00-14-3L4 10m16 4l-2 4a8 8 0 01-14-3',
-    ret:'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11', rej:'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8', out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', plus:'M12 5v14M5 12h14', chk:'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10', link:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1', trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
+    dep:'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8', ret:'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11', rej:'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8', out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', plus:'M12 5v14M5 12h14', chk:'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10', link:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1', trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
   };
   const ic = k => `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="${I[k]}"/></svg>`;
   const $$ = id => document.getElementById(id);
-  const mode = () => state.menu === 'print' ? 'print' : state.menu === 'reject' ? 'reject' : state.menu === 'retur' ? 'retur' : state.menu === 'checker' ? 'checker' : fmMode() ? 'form' : evMode() ? 'event' : (state.menu === 'other' ? 'req' : 'planner');
+  const mode = () => state.menu === 'deploy' ? 'deploy' : state.menu === 'print' ? 'print' : state.menu === 'reject' ? 'reject' : state.menu === 'retur' ? 'retur' : state.menu === 'checker' ? 'checker' : fmMode() ? 'form' : evMode() ? 'event' : (state.menu === 'other' ? 'req' : 'planner');
   const hasData = () => (state.drivers && state.drivers.length) || (state.req && state.req.length);
 
   /* ---- elemen ---- */
@@ -5162,7 +5392,8 @@ function pbTjInit() {
     <button class="dk" data-d="checker">${ic('chk')}<span>Checker</span></button>
     <button class="dk" data-d="retur">${ic('ret')}<span>Retur</span></button>
     <button class="dk" data-d="reject">${ic('rej')}<span>Reject</span></button>
-    <button class="dk" data-d="print">${ic('print')}<span>Cetak</span></button>`;
+    <button class="dk" data-d="print">${ic('print')}<span>Cetak</span></button>
+    <button class="dk" data-d="deploy">${ic('dep')}<span>Deploy</span></button>`;
   const bg = document.createElement('div'); bg.id = 'mSheetBg';
   const sh = document.createElement('div'); sh.id = 'mSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
   const cta = document.createElement('div'); cta.id = 'mCta';
@@ -5177,6 +5408,7 @@ function pbTjInit() {
   /* ---- tombol tengah: aksi berikutnya yang paling masuk akal ---- */
   function fab() {
     const m = mode(), admin = state.role === 'admin';
+    if (m === 'deploy') return !$$('dpSave').disabled ? { l: 'Simpan', k: 'save', s: 1, go: () => $$('dpSave').click() } : { l: 'Import', k: 'up', go: () => ($$('dpFile').offsetParent ? $$('dpFile').click() : $$('dpPull').click()) };
     if (m === 'print') return { l: 'Cetak', k: 'print', s: 1, go: () => $$('pbPrintBtn').click() };
     if (m === 'retur') return { l: 'Scan', k: 'scan', go: () => $$('riScan').click() };
     if (m === 'reject') return { l: 'Scan', k: 'scan', go: () => $$('rjScan').click() };
@@ -5189,7 +5421,7 @@ function pbTjInit() {
   let cur;
   function sync() {
     if (!mq.matches) return;
-    dock.querySelectorAll('[data-d=planner],[data-d=other],[data-d=checker],[data-d=retur],[data-d=reject],[data-d=print]').forEach(b => b.classList.toggle('on', b.dataset.d === state.menu));
+    dock.querySelectorAll('[data-d=planner],[data-d=other],[data-d=checker],[data-d=retur],[data-d=reject],[data-d=print],[data-d=deploy]').forEach(b => b.classList.toggle('on', b.dataset.d === state.menu));
     cur = fab(); const f = cta.querySelector('.cta-main');
     f.classList.toggle('save', !!cur.s);
     f.innerHTML = ic(cur.k) + '<span>' + cur.l + '</span>';
@@ -5227,6 +5459,9 @@ function pbTjInit() {
     if (m === 'reject') h += grp('Simpan', item('rjSave', 'Simpan ke Spreadsheet', 'Catat ke sheet Reject Scrap (beserta foto)', 'save', 1)) +
       grp('Download', item('rjCsv', 'Download CSV', 'Semua baris di layar (.csv)', 'xls')) +
       grp('Lainnya', item('rjReload', 'Muat ulang nama & barcode', 'Ambil data Source & Source Barcode terbaru', 'ref'), item('rjClear', 'Bersihkan layar', 'Kosongkan daftar scan & foto', 'trash'));
+    if (m === 'deploy') h += grp('Simpan', item('dpSave', 'Simpan ke Spreadsheet', 'Catat ke sheet New Deployment / perbarui Qty Validate', 'save', 1)) +
+      grp('Cetak / Download', item('dpPrint', 'Cetak / Print', 'Cetak daftar deployment', 'print'), item('dpXls', 'Simpan ke Excel', 'Download .xlsx', 'xls')) +
+      grp('Lainnya', item('dpClear', 'Bersihkan layar', 'Kosongkan tabel', 'trash'));
     if (m === 'print') h += grp('Cetak', item('pbPrintBtn', 'Cetak QR Code', 'Buka dialog cetak sesuai pengaturan kertas', 'print', 1), item('pbSaveSet', 'Simpan Setelan', 'Simpan pengaturan kertas & label agar tidak perlu diatur ulang', 'save')) +
       grp('Lainnya', item('pbReload', 'Muat ulang daftar kode', 'Ambil sheet Barcode Label terbaru', 'ref'), item('pbNone', 'Kosongkan pilihan', 'Batalkan semua centang kode', 'trash'));
     if (m === 'checker') h += grp('Simpan', item('ckSave', 'Simpan ke Spreadsheet', 'Catat hasil ke sheet Checker Result', 'save', 1)) +
@@ -5251,7 +5486,7 @@ function pbTjInit() {
   /* ---- event ---- */
   const onTap = e => {
     const b = e.target.closest('[data-d]'); if (!b) return; const d = b.dataset.d;
-    if (d === 'planner' || d === 'other' || d === 'checker' || d === 'retur' || d === 'reject' || d === 'print') { if (state.menu === d) window.scrollTo({ top: 0, behavior: 'smooth' }); else switchMenu(d); sync(); }
+    if (d === 'planner' || d === 'other' || d === 'checker' || d === 'retur' || d === 'reject' || d === 'print' || d === 'deploy') { if (state.menu === d) window.scrollTo({ top: 0, behavior: 'smooth' }); else switchMenu(d); sync(); }
     else if (d === 'fab') cur.go();
     else if (d === 'act') sheetAksi(); else sheetSet();
   };
@@ -5339,8 +5574,8 @@ function pbTjInit() {
      Server mengirim user.menus. Cadangan di bawah hanya dipakai bila catatan sesi lama tidak memuatnya (mis. tersimpan sebelum pembaruan).
      Divisi tidak dikenal => tidak ada menu => ditolak masuk. */
   const CORE_MENUS = ['planner', 'other', 'checker', 'retur', 'reject'];   // menu inti: pemilik semuanya = Manager / SPV (boleh pindah peran Admin/Packer)
-  const ALL_MENUS = [...CORE_MENUS, 'print'];
-  const BY_DIVISI = { manager: ALL_MENUS, spv: ALL_MENUS, admin: ['planner', 'other', 'print'], checker: ['checker', 'reject'], packer: ['retur'] };   // Print/Cetak: hanya Manager, SPV, Admin
+  const ALL_MENUS = [...CORE_MENUS, 'print', 'deploy'];
+  const BY_DIVISI = { manager: ALL_MENUS, spv: ALL_MENUS, admin: ['planner', 'other', 'print', 'deploy'], checker: ['checker', 'reject'], packer: ['retur'] };   // Print/Cetak: hanya Manager, SPV, Admin
   function accessFor(u) {
     u = u || {};
     let menus = Array.isArray(u.menus) ? u.menus : BY_DIVISI[String(u.divisi || '').toLowerCase().replace(/[^a-z]/g, '')] || [];
