@@ -477,6 +477,7 @@ body:not(.dp-mode) #deployPanel { display: none !important; }
   #dpPrintArea h2 { margin: 0 0 4px; font-size: 16pt; } #dpPrintArea table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   #dpPrintArea th { background: #141414 !important; color: #FBB315 !important; text-align: left; font-size: 9pt; padding: 4px 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #dpPrintArea td { border-top: 1px solid #bbb; font-size: 9pt; padding: 3px 6px; }
+  #dpPrintArea tr.kat td { background: #FBB315 !important; font-weight: 800; font-size: 9.5pt; letter-spacing: .04em; -webkit-print-color-adjust: exact; print-color-adjust: exact; } #dpPrintArea tr.sub td { font-weight: 700; background: #EEE !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #dpPrintArea .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; text-align: center; font-size: 9pt; } #dpPrintArea .sig div { border-top: 1px solid #111; padding-top: 4px; }
 }
 </style>
@@ -1018,7 +1019,7 @@ body:not(.pb-mode) #printPanel { display: none !important; }
       <section id="deployPanel" class="no-print panel space-y-4 p-4 md:p-5">
         <div class="dp-seg" role="tablist"><button type="button" id="dpTabNew" class="on">Buat Baru · Import CSV</button><button type="button" id="dpTabPull">Tarik Data · Kode TRX</button></div>
         <div id="dpNewBox" class="flex flex-wrap items-center gap-2">
-          <label for="dpFile" class="dp-drop"><span class="dp-ic">⇪</span><span><b>Import file Excel .csv</b><span class="dp-sub">Kolom wajib: product_id, product_name, slot_setting_name</span><span id="dpFname" class="dp-fn"></span></span><input id="dpFile" type="file" accept=".csv,text/csv" hidden></label>
+          <label for="dpFile" class="dp-drop"><span class="dp-ic">⇪</span><span><b>Import file Excel .csv</b><span class="dp-sub">Kolom: product_id, product_name, slot_setting_name, qty (Qty ditarik dari kolom qty)</span><span id="dpFname" class="dp-fn"></span></span><input id="dpFile" type="file" accept=".csv,text/csv" hidden></label>
         </div>
         <div id="dpPullBox" class="hidden">
           <div class="flex flex-wrap items-end gap-2"><label class="field min-w-[220px] flex-1">Kode TRX<input id="dpTrxIn" list="dpTrxList" type="text" placeholder="mis. TRX-20261208-001" autocomplete="off" autocapitalize="characters"></label><datalist id="dpTrxList"></datalist><button id="dpPull" type="button" class="btn btn-dark">Tarik Data</button><button id="dpReload" type="button" class="btn btn-ghost">Muat ulang daftar</button></div>
@@ -5277,11 +5278,11 @@ async function dpLoad(text, name) {
   const t = dpUnwrap(dpCsv(text, d), d);
   if (t.length < 2) return toast('File tidak berisi baris data (hanya header / kosong)', 5000);
   const h = t[0].map(x => x.trim().toLowerCase().replace(/[\s_]+/g, '_')), ix = (...k) => { for (const a of k) { const i = h.indexOf(a); if (i >= 0) return i; } return -1; };
-  const iId = ix('product_id'), iNm = ix('product_name'), iSl = ix('slot_setting_name'), iMin = ix('minimum_stock_in');
+  const iId = ix('product_id'), iNm = ix('product_name'), iSl = ix('slot_setting_name'), iMin = ix('qty', 'minimum_stock_in');   // Qty ditarik dari kolom qty CSV (fallback: minimum_stock_in)
   if (iNm < 0) return toast('Format file tidak dikenali — butuh kolom product_name (dan product_id bila ada). Kolom terbaca: ' + t[0].slice(0, 4).join(', '), 7000);
   if (iId < 0 && !state.sku.length) { try { await loadSku(); } catch (e) { /* ditangani di bawah */ } }
   if (iId < 0 && !state.sku.length) return toast('File tanpa Product ID butuh daftar SKU dari spreadsheet, tetapi belum termuat. Periksa URL GAS lalu coba lagi.', 7000);
-  const m = new Map(), types = new Set(); let type = '', guess = 0;
+  const m = new Map(), types = new Set(); let type = '', guess = 0, merged = 0, idDiff = 0;
   t.slice(1).forEach(r => {
     const nm = (r[iNm] || '').trim(); let id = iId >= 0 ? (r[iId] || '').trim() : '', chk = '';
     if (!nm && !id) return;
@@ -5290,9 +5291,9 @@ async function dpLoad(text, name) {
       if (hit && hit.id) { id = String(hit.id); if (hit.type === 'review') { chk = 'cek'; guess++; } }
     }
     const sl = iSl >= 0 ? (r[iSl] || '').trim() : ''; if (sl) { types.add(sl); if (!type) type = sl; }
-    const q = iMin >= 0 ? Math.max(1, parseInt(r[iMin], 10) || 1) : 1;   // tanpa minimum_stock_in: 1 per slot
-    const key = id || ('n:' + norm(nm));
-    if (m.has(key)) m.get(key).qty += q; else m.set(key, { id, name: nm, qty: q, val: 0, chk });
+    const q = iMin >= 0 ? Math.max(0, parseInt(String(r[iMin] || '').replace(/[^\d-]/g, ''), 10) || 0) : 1;   // Qty dari kolom qty CSV; produk yang sama di beberapa slot dijumlahkan; tanpa kolom qty: 1 per slot
+    const key = 'n:' + nm.toLowerCase().replace(/\s+/g, ' ').trim();   // kunci = Product Name: nama sama -> Qty diakumulasikan
+    if (m.has(key)) { const o = m.get(key); o.qty += q; merged++; if (!o.id && id) { o.id = id; o.chk = chk; } else if (id && o.id && id !== o.id) idDiff++; } else m.set(key, { id, name: nm, qty: q, val: 0, chk });
   });
   if (!m.size) return toast('Tidak ada produk pada file');
   const noId = [...m.values()].filter(r => !r.id).length;
@@ -5301,6 +5302,8 @@ async function dpLoad(text, name) {
   $('dpFname').textContent = name || ''; dpRender();
   let msg = types.size > 1 ? `Peringatan: file memuat ${types.size} slot_setting_name berbeda, dipakai yang pertama` : `Import berhasil: ${DP.rows.length} produk unik`;
   if (fromFile) msg += ' · Type VMSetting dari nama file (bisa diedit)';
+  if (merged) msg += ` · ${merged} baris Product Name sama digabung (Qty dijumlah)`;
+  if (idDiff) msg += ` · ${idDiff} baris nama sama tapi Product ID beda: dipakai ID pertama, cek lagi`;
   if (guess) msg += ` · ${guess} Product ID dicocokkan mirip, cek tag “cek”`;
   if (noId) msg += ` · ${noId} produk belum punya Product ID: isi dulu sebelum simpan`;
   toast(msg, 7000);
@@ -5373,10 +5376,23 @@ function dpXls() {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'New Deployment');
   XLSX.writeFile(wb, `NewDeployment_${DP.trx || 'draft'}.xlsx`); toast(`Download Excel: ${DP.rows.length} baris`, 3000);
 }
+function dpKat(name) {   // otomatis: satuan ml/L -> Minuman; gr/g -> Makanan; selain itu cek kata kunci minuman
+  const n = String(name || '').toLowerCase();
+  if (/\b\d+(?:[.,]\d+)?\s*(?:ml|ltr|lt|l|liter)\b/.test(n)) return 'Minuman';
+  if (/\b\d+(?:[.,]\d+)?\s*(?:gr|g|gram|kg)\b/.test(n)) return 'Makanan';
+  return /\b(air mineral|mineral|susu|milk|teh|tea|kopi|coffee|cappuccino|latte|jus|juice|soda|cola|sweat|isotonik|drink|minuman|yogurt|yoghurt|coco|sirup|syrup)\b/.test(n) ? 'Minuman' : 'Makanan';
+}
 function dpPrint() {
   if (!DP.rows.length) return toast('Belum ada data');
   const pull = DP.mode === 'pull';
-  $('dpPrintArea').innerHTML = `<h2>Deployment VMSetting</h2><div style="font-size:10pt"><b>Kode TRX:</b> ${esc(DP.trx)} &nbsp;·&nbsp; <b>Tanggal:</b> ${esc(DP.date)}<br><b>Type VMSetting:</b> ${esc(DP.type)}</div><table><thead><tr><th>No</th><th>Product ID</th><th>Product Name</th><th>Qty</th><th>Qty Validate</th></tr></thead><tbody>${DP.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.qty}</td><td>${pull ? r.val : ''}</td></tr>`).join('')}</tbody></table><div class="sig"><div>Disiapkan (Officer)</div><div>Dicek (Admin)</div></div>`;
+  const sec = (kat) => {
+    const rs = DP.rows.filter(r => dpKat(r.name) === kat); if (!rs.length) return '';
+    const tq = rs.reduce((a, r) => a + r.qty, 0), tv = rs.reduce((a, r) => a + r.val, 0);
+    return `<tr class="kat"><td colspan="5">${kat.toUpperCase()} · ${rs.length} produk</td></tr>` + rs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.qty}</td><td>${pull ? r.val : ''}</td></tr>`).join('') +
+      `<tr class="sub"><td colspan="3">Subtotal ${kat}</td><td>${tq}</td><td>${pull ? tv : ''}</td></tr>`;
+  };
+  const gq = DP.rows.reduce((a, r) => a + r.qty, 0);
+  $('dpPrintArea').innerHTML = `<h2>Deployment VMSetting</h2><div style="font-size:10pt"><b>Kode TRX:</b> ${esc(DP.trx)} &nbsp;·&nbsp; <b>Tanggal:</b> ${esc(DP.date)}<br><b>Type VMSetting:</b> ${esc(DP.type)}</div><table><thead><tr><th>No</th><th>Product ID</th><th>Product Name</th><th>Qty</th><th>Qty Validate</th></tr></thead><tbody>${sec('Makanan')}${sec('Minuman')}<tr class="sub"><td colspan="3">TOTAL</td><td>${gq}</td><td>${pull ? DP.rows.reduce((a, r) => a + r.val, 0) : ''}</td></tr></tbody></table><div class="sig"><div>Disiapkan (Officer)</div><div>Dicek (Admin)</div></div>`;
   document.body.classList.add('dp-printing');
   const done = () => { document.body.classList.remove('dp-printing'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50); setTimeout(done, 60000);
